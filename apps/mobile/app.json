@@ -44,6 +44,7 @@
       "expo-audio",
       "expo-video",
       "./plugins/with-block-media-permissions.js",
+      "./plugins/with-facebook-queries.js",
       [
         "expo-image-picker",
         {
@@ -72,10 +73,10 @@
       [
         "react-native-fbsdk-next",
         {
-          "appID": "2188518432074244",
+          "appID": "2188518432047244",
           "clientToken": "73d088244a6d33a8bd5ebc98282fd4fc",
           "displayName": "Moonsjob",
-          "scheme": "fb2188518432074244",
+          "scheme": "fb2188518432047244",
           "advertiserIDCollectionEnabled": true,
           "autoLogAppEventsEnabled": true,
           "isAutoInitEnabled": true

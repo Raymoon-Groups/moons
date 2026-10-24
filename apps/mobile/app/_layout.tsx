@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { InteractionManager, Platform, StyleSheet, View } from 'react-native';
+import { InteractionManager, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -229,20 +229,9 @@ function RootStack() {
 }
 
 function AppRoot() {
-  // Meta App Events — native only (SDK uses requireNativeComponent; crashes on web)
+  // Meta App Events — native only (SDK crashes on web)
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    let cancelled = false;
-    void import('react-native-fbsdk-next')
-      .then(({ AppEventsLogger }) => {
-        if (!cancelled) AppEventsLogger.logEvent('moonsjob_test_event');
-      })
-      .catch(() => {
-        // Missing native module (Expo Go / web) — ignore
-      });
-    return () => {
-      cancelled = true;
-    };
+    void import('@/lib/meta-events').then((m) => m.initMetaAppEvents());
   }, []);
 
   const fontsLoaded = useAppFonts();
