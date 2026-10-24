@@ -26,6 +26,7 @@ import { PrimaryButton, FieldLabel, Input, SecondaryButton } from '@/components/
 import { apiFetch, authFetch, authUpload } from '@/lib/api';
 import { resolveAssetUrl } from '@/lib/assets';
 import { useAuth } from '@/lib/auth-context';
+import { logSubmitApplication } from '@/lib/meta-events';
 import { fontStyle } from '@/lib/font-style';
 import {
   formatEmploymentType,
@@ -609,6 +610,7 @@ export default function JobDetailScreen() {
           screeningAnswers,
         }),
       });
+      void logSubmitApplication({ fb_content_id: String(id) });
       setApplied(true);
       setApplyOpen(false);
       setShowApplySuccess(true);

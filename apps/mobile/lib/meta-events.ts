@@ -36,3 +36,17 @@ export async function logMetaEvent(
     // ignore
   }
 }
+
+/** Standard Meta event — fire after onboarding succeeds (account is usable). */
+export function logCompleteRegistration(
+  params?: Record<string, string | number>,
+): Promise<void> {
+  return logMetaEvent('fb_mobile_complete_registration', params);
+}
+
+/** Standard Meta event — fire after a job application is submitted. */
+export function logSubmitApplication(
+  params?: Record<string, string | number>,
+): Promise<void> {
+  return logMetaEvent('fb_mobile_submit_application', params);
+}

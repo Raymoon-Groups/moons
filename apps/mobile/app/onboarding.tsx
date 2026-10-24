@@ -13,6 +13,8 @@ import {
 } from '@/components/ui';
 import { completeOnboarding } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { logCompleteRegistration } from '@/lib/meta-events';
+import { INDIAN_CITY_OPTIONS } from '@/lib/location-suggestions';
 import { COMPANY_SIZE_OPTIONS, INDUSTRY_OPTIONS } from '@/lib/profile-constants';
 import { parseResumeFile } from '@/lib/resume-parse';
 import { useTheme } from '@/lib/theme-context';
@@ -87,6 +89,17 @@ export default function OnboardingScreen() {
   async function handleSubmit() {
     if (!user) return;
     setError('');
+
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length !== 10) {
+      setError('Phone number must be exactly 10 digits');
+      return;
+    }
+    if (!location.trim()) {
+      setError(isRecruiter ? 'Please select your office city' : 'Please enter your location');
+      return;
+    }
+
     setLoading(true);
     try {
       const fd = new FormData();
@@ -95,12 +108,14 @@ export default function OnboardingScreen() {
         fd.append('designation', designation);
         fd.append('companyWebsite', companyWebsite);
         fd.append('companySize', companySize);
+        fd.append('phone', phoneDigits);
+        fd.append('location', location.trim());
         if (fullName.trim()) fd.append('fullName', fullName);
         if (industry.trim()) fd.append('industry', industry);
       } else {
         fd.append('fullName', fullName);
-        fd.append('phone', phone);
-        fd.append('location', location);
+        fd.append('phone', phoneDigits);
+        fd.append('location', location.trim());
         if (headline.trim()) fd.append('headline', headline);
         if (resume) {
           await appendUploadFile(fd, 'resume', {
@@ -112,6 +127,9 @@ export default function OnboardingScreen() {
       }
       const result = await completeOnboarding(fd);
       await updateUser(result.user);
+      void logCompleteRegistration({
+        fb_registration_method: isRecruiter ? 'recruiter' : 'jobseeker',
+      });
       router.replace('/(tabs)');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to complete onboarding');
@@ -145,6 +163,21 @@ export default function OnboardingScreen() {
             options={COMPANY_SIZE_OPTIONS.map((o) => ({ label: o, value: o }))}
             onChange={setCompanySize}
           />
+          <FieldLabel>Phone number</FieldLabel>
+          <Input
+            value={phone}
+            onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
+            keyboardType="phone-pad"
+            placeholder="10-digit mobile number"
+            maxLength={10}
+          />
+          <SelectField
+            label="Office city"
+            value={location}
+            options={INDIAN_CITY_OPTIONS.map((city) => ({ label: city, value: city }))}
+            onChange={setLocation}
+            placeholder="Select city"
+          />
           <SelectField
             label="Industry"
             value={industry}
@@ -159,9 +192,20 @@ export default function OnboardingScreen() {
           <FieldLabel>Full name</FieldLabel>
           <Input value={fullName} onChangeText={setFullName} placeholder="Your full name" />
           <FieldLabel>Phone</FieldLabel>
-          <Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91…" />
-          <FieldLabel>Location</FieldLabel>
-          <Input value={location} onChangeText={setLocation} placeholder="City, State" />
+          <Input
+            value={phone}
+            onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
+            keyboardType="phone-pad"
+            placeholder="10-digit mobile number"
+            maxLength={10}
+          />
+          <SelectField
+            label="Location"
+            value={location}
+            options={INDIAN_CITY_OPTIONS.map((city) => ({ label: city, value: city }))}
+            onChange={setLocation}
+            placeholder="Select city"
+          />
           <FieldLabel>Headline (optional)</FieldLabel>
           <Input value={headline} onChangeText={setHeadline} placeholder="e.g. Frontend Developer" />
           <FieldLabel>Resume (optional)</FieldLabel>
