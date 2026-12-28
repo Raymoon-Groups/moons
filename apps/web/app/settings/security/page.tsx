@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { UserRole } from '@moons/shared';
 import { PasswordField } from '@/components/auth/password-field';
 import { SettingsShell } from '@/components/settings/settings-shell';
-import { authFetch } from '@/lib/api-client';
+import { ApiError, authFetch } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { notify } from '@/lib/toast';
 
@@ -165,13 +165,17 @@ export default function SecuritySettingsPage() {
     }
     setDeleteLoading(true);
     try {
-      await authFetch('/auth/account', {
-        method: 'DELETE',
-        body: JSON.stringify({
-          confirmation: deleteConfirm,
-          ...(user?.hasPassword ? { password: deletePassword } : {}),
-        }),
+      const body = JSON.stringify({
+        confirmation: deleteConfirm.trim(),
+        ...(user?.hasPassword ? { password: deletePassword } : {}),
       });
+      try {
+        await authFetch('/auth/account/delete', { method: 'POST', body });
+      } catch (err) {
+        // Older API builds only expose DELETE /auth/account.
+        if (!(err instanceof ApiError) || err.status !== 404) throw err;
+        await authFetch('/auth/account', { method: 'DELETE', body });
+      }
       await logout();
       router.replace('/login?deleted=1');
     } catch (err) {

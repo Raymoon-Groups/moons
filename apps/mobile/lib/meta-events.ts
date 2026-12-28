@@ -30,7 +30,8 @@ export async function logMetaEvent(
   if (Platform.OS === 'web') return;
   try {
     const { AppEventsLogger } = await import('react-native-fbsdk-next');
-    AppEventsLogger.logEvent(name, params);
+    if (params) AppEventsLogger.logEvent(name, params);
+    else AppEventsLogger.logEvent(name);
     AppEventsLogger.flush();
   } catch {
     // ignore
@@ -49,4 +50,9 @@ export function logSubmitApplication(
   params?: Record<string, string | number>,
 ): Promise<void> {
   return logMetaEvent('fb_mobile_submit_application', params);
+}
+
+/** Custom Meta event — fire after a real sign-in (email or Google). */
+export function logLogin(params?: Record<string, string | number>): Promise<void> {
+  return logMetaEvent('Login', params);
 }

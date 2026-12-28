@@ -17,7 +17,7 @@ export function IncomingMessageSoundListener() {
   const { user, ready } = useAuth();
 
   useEffect(() => {
-    if (!ready || !user) {
+    if (!ready || !user?.onboardingCompleted) {
       resetMessageSoundTracking();
       return;
     }
@@ -34,7 +34,7 @@ export function IncomingMessageSoundListener() {
           inspectInboxForIncomingMessages(data.items);
         }
       } catch {
-        // ignore when offline or logged out
+        // ignore when offline, onboarding incomplete, or logged out
       }
     };
 

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { UserRole } from '@moons/shared';
 import { AuthLayout } from '@/components/auth-layout';
 import { SelectField } from '@/components/profile/select-field';
@@ -61,6 +61,12 @@ export default function OnboardingScreen() {
     if (ready && !user) router.replace('/login');
     if (ready && user?.onboardingCompleted) router.replace('/(tabs)');
   }, [ready, user]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !user?.fullName) return;
+    const knownName = user.fullName;
+    setFullName((current) => current || knownName);
+  }, [user?.fullName]);
 
   async function pickResume() {
     const result = await DocumentPicker.getDocumentAsync({

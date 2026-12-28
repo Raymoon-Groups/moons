@@ -16,6 +16,7 @@ import {
   getRefreshToken,
   setAuthSession,
 } from './auth-storage';
+import { logLogin } from './meta-events';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -60,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await loginRequest(email, password);
     setAssetAuthToken(data.accessToken);
     setUser(data.user);
+    void logLogin({ fb_registration_method: 'email' });
     return data.user;
   }, []);
 

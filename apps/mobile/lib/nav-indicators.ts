@@ -38,7 +38,7 @@ export function useNavIndicators() {
   const [ackedPendingCount, setAckedPendingCount] = useState(0);
 
   const refresh = useCallback(async () => {
-    if (!user) return;
+    if (!user?.onboardingCompleted) return;
     try {
       const next = await fetchNavIndicators();
       setIndicators({
@@ -48,7 +48,7 @@ export function useNavIndicators() {
         networkNotificationCount: next.networkNotificationCount ?? 0,
       });
     } catch {
-      // ignore when logged out or API unavailable
+      // ignore when logged out, onboarding incomplete, or API unavailable
     }
   }, [user]);
 
@@ -93,7 +93,7 @@ export function useNavIndicators() {
   }, [loadAckedPending]);
 
   useEffect(() => {
-    if (!ready || !user) {
+    if (!ready || !user?.onboardingCompleted) {
       setIndicators(EMPTY_INDICATORS);
       setAckedPendingCount(0);
       return;

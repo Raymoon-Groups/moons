@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   StaticBulletList,
   StaticEmailLink,
@@ -54,20 +54,38 @@ export default function DeleteAccountScreen() {
 
   async function runDelete() {
     setError('');
-    if (confirmation !== 'DELETE') {
+    const confirmText = confirmation.trim();
+    if (confirmText !== 'DELETE') {
       setError('Type DELETE in capital letters to confirm.');
       return;
     }
+    if (user?.hasPassword && password.trim().length < 8) {
+      setError('Enter your current password to delete this account.');
+      return;
+    }
+
     setLoading(true);
     try {
-      await authFetch('/auth/account', {
-        method: 'DELETE',
-        body: JSON.stringify({
-          confirmation,
-          ...(user?.hasPassword ? { password } : {}),
-        }),
+      const body = JSON.stringify({
+        confirmation: confirmText,
+        ...(user?.hasPassword ? { password } : {}),
       });
-      await logout();
+
+      try {
+        // Prefer POST — some RN/Android stacks drop bodies on DELETE.
+        await authFetch('/auth/account/delete', { method: 'POST', body });
+      } catch (err) {
+        // Production may not have POST yet — fall back to DELETE.
+        if (!(err instanceof ApiError) || err.status !== 404) throw err;
+        await authFetch('/auth/account', { method: 'DELETE', body });
+      }
+
+      // Account is gone; logout() clears local state even if the logout API 401s.
+      try {
+        await logout();
+      } catch {
+        // ignore
+      }
       router.replace('/login');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to delete account');
@@ -76,14 +94,33 @@ export default function DeleteAccountScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert(
-      'Delete account permanently?',
-      'Your profile, resume, applications, messages, and uploaded files will be removed. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => void runDelete() },
-      ],
-    );
+    const confirmText = confirmation.trim();
+    if (confirmText !== 'DELETE') {
+      setError('Type DELETE in capital letters to confirm.');
+      return;
+    }
+    if (user?.hasPassword && password.trim().length < 8) {
+      setError('Enter your current password to delete this account.');
+      return;
+    }
+    setError('');
+
+    const title = 'Delete account permanently?';
+    const message =
+      'Your profile, resume, applications, messages, and uploaded files will be removed. This cannot be undone.';
+
+    if (Platform.OS === 'web') {
+      const ok =
+        typeof window !== 'undefined' &&
+        window.confirm(`${title}\n\n${message}`);
+      if (ok) void runDelete();
+      return;
+    }
+
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void runDelete() },
+    ]);
   }
 
   return (
@@ -107,6 +144,9 @@ export default function DeleteAccountScreen() {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Current password"
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="password"
               />
             </>
           ) : null}
@@ -125,6 +165,7 @@ export default function DeleteAccountScreen() {
             label={loading ? 'Deleting…' : 'Delete my account'}
             onPress={confirmDelete}
             loading={loading}
+            disabled={loading}
           />
         </View>
       ) : (

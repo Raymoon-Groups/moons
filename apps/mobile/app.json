@@ -10,7 +10,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.moonsjob.app",
+      "usesAppleSignIn": true,
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSUserTrackingUsageDescription": "Allowing this helps MoonsJob measure how people find the app through ads.",
         "LSApplicationQueriesSchemes": [
           "whatsapp",
           "whatsapp-business"
@@ -38,6 +41,7 @@
       ]
     },
     "plugins": [
+      "./plugins/with-ios-app-store.js",
       "expo-router",
       "expo-secure-store",
       "expo-font",
@@ -45,6 +49,7 @@
       "expo-video",
       "./plugins/with-block-media-permissions.js",
       "./plugins/with-facebook-queries.js",
+      "expo-apple-authentication",
       [
         "expo-image-picker",
         {

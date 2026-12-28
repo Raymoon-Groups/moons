@@ -51,24 +51,36 @@ const HERO_MOTIFS: HeroMotif[] = [
 ];
 
 function AuthHeroBackground() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={[colors.navy, '#1b3358', colors.blueDark]}
+        colors={
+          isDark
+            ? ['#000000', '#0f0f0f', '#1a1a1a']
+            : [colors.navy, '#1b3358', colors.blueDark]
+        }
         start={{ x: 0.05, y: 0 }}
         end={{ x: 0.95, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <LinearGradient
-        colors={['rgba(110,160,239,0.28)', 'transparent']}
+        colors={
+          isDark
+            ? ['rgba(255,255,255,0.06)', 'transparent']
+            : ['rgba(110,160,239,0.28)', 'transparent']
+        }
         start={{ x: 0.2, y: 0 }}
         end={{ x: 0.85, y: 0.9 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={[styles.glow, styles.glowLeft]} />
-      <View style={[styles.glow, styles.glowRight]} />
+      {!isDark ? (
+        <>
+          <View style={[styles.glow, styles.glowLeft]} />
+          <View style={[styles.glow, styles.glowRight]} />
+        </>
+      ) : null}
       <View style={styles.orbitOuter} />
       <View style={styles.orbitInner} />
 
@@ -114,8 +126,8 @@ export function AuthField({
         style={[
           styles.filledField,
           {
-            backgroundColor: focused ? '#EEF3FA' : '#F4F7FB',
-            borderColor: focused ? 'rgba(63,116,204,0.55)' : 'transparent',
+            backgroundColor: focused ? colors.surfaceHover : colors.surface,
+            borderColor: focused ? colors.blue : colors.border,
           },
         ]}
       >
@@ -159,8 +171,8 @@ export function AuthPasswordField({
         style={[
           styles.filledField,
           {
-            backgroundColor: focused ? '#EEF3FA' : '#F4F7FB',
-            borderColor: focused ? 'rgba(63,116,204,0.55)' : 'transparent',
+            backgroundColor: focused ? colors.surfaceHover : colors.surface,
+            borderColor: focused ? colors.blue : colors.border,
           },
         ]}
       >
@@ -212,16 +224,17 @@ export function AuthLayout({
   variant?: AuthHeroVariant;
 }) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const heroEyebrow =
     variant === 'signup' ? 'Join MoonsJob' : variant === 'forgot' ? 'Password reset' : 'Sign in';
   const cardOverlap = 28;
   const heroHeight = HERO_H + insets.top;
+  const sheetSurface: AuthSurface = isDark ? 'dark' : 'light';
 
   return (
-    <AuthSurfaceContext.Provider value="light">
-      <View style={styles.root}>
-        {/* Full-bleed header — white sheet overlaps this */}
+    <AuthSurfaceContext.Provider value={sheetSurface}>
+      <View style={[styles.root, { backgroundColor: isDark ? colors.background : '#14233f' }]}>
+        {/* Full-bleed header — sheet overlaps this */}
         <View style={[styles.hero, { height: heroHeight, paddingTop: insets.top }]}>
           <AuthHeroBackground />
           <View style={[styles.heroCopy, { paddingBottom: cardOverlap }]}>
@@ -235,13 +248,22 @@ export function AuthLayout({
           </View>
         </View>
 
-        {/* White sheet sits above the header with large top radii */}
+        {/* Sheet sits above the header with large top radii */}
         <KeyboardAvoidingView
           style={[styles.sheetWrap, { marginTop: -cardOverlap }]}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         >
-          <View style={[styles.sheet, { backgroundColor: colors.white }]}>
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: isDark ? colors.surfaceElevated : colors.white,
+                borderTopColor: isDark ? colors.border : 'transparent',
+                borderTopWidth: isDark ? StyleSheet.hairlineWidth : 0,
+              },
+            ]}
+          >
             <ScrollView
               contentContainerStyle={[
                 styles.scroll,
@@ -258,7 +280,7 @@ export function AuthLayout({
               >
                 {title}
               </Text>
-              <View style={styles.titleRule} />
+              <View style={[styles.titleRule, { backgroundColor: colors.blue }]} />
               <View style={styles.body}>{children}</View>
               {footer ? <View style={styles.footer}>{footer}</View> : null}
               <View style={styles.legalWrap}>

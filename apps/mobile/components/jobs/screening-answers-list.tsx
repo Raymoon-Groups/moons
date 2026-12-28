@@ -70,6 +70,8 @@ export function ScreeningAnswersList({
           alignItems: 'center',
           gap: 12,
           borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border,
           backgroundColor: colors.surface,
           paddingHorizontal: 14,
           paddingVertical: 12,
@@ -78,16 +80,15 @@ export function ScreeningAnswersList({
           width: 40,
           height: 40,
           borderRadius: theme.radius.md,
-          backgroundColor: colors.surfaceElevated,
+          backgroundColor: `${colors.blue}14`,
           alignItems: 'center',
           justifyContent: 'center',
         },
         resumeLabel: {
           fontSize: 11,
           color: colors.muted,
-          textTransform: 'uppercase',
-          letterSpacing: 0.4,
-          ...fontStyle('semibold'),
+          letterSpacing: 0.2,
+          ...fontStyle('medium'),
         },
         resumeName: {
           marginTop: 2,
@@ -95,7 +96,7 @@ export function ScreeningAnswersList({
           color: colors.heading,
           ...fontStyle('semibold'),
         },
-        openLink: { fontSize: 12, color: colors.blue, ...fontStyle('semibold') },
+        openLink: { fontSize: 13, color: colors.blue, ...fontStyle('semibold') },
         panel: {
           overflow: 'hidden',
           borderRadius: theme.radius.lg,
@@ -187,10 +188,12 @@ export function ScreeningAnswersList({
           style={styles.resumeRow}
         >
           <View style={styles.resumeIcon}>
-            <Ionicons name="document-text-outline" size={20} color={colors.muted} />
+            <Ionicons name="document-text-outline" size={20} color={colors.blue} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.resumeLabel}>{label}</Text>
+            <Text style={styles.resumeLabel} numberOfLines={1}>
+              {label.length > 40 ? 'Resume attached' : label}
+            </Text>
             <Text numberOfLines={1} style={styles.resumeName}>
               {answer.fileName || 'View resume'}
             </Text>

@@ -81,6 +81,7 @@ model User {
   email               String   @unique
   passwordHash        String?  @map("password_hash")
   googleId            String?  @unique @map("google_id")
+  appleId             String?  @unique @map("apple_id")
   emailVerified       Boolean  @default(false) @map("email_verified")
   onboardingCompleted Boolean  @default(false) @map("onboarding_completed")
   role                UserRole
@@ -484,6 +485,7 @@ enum AuthActivityType {
 enum AuthActivityMethod {
   PASSWORD
   GOOGLE
+  APPLE
 }
 
 /** Product-style join/login events for admin dashboard (not raw DB browsing). */

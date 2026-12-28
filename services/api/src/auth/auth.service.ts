@@ -30,6 +30,8 @@ import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
+import { AppleAuthDto } from './dto/apple-auth.dto';
+import { verifyAppleIdentityToken } from './apple-auth';
 import { LoginDto } from './dto/login.dto';
 import { ResendOtpDto } from './dto/resend-otp.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -236,6 +238,18 @@ export class AuthService {
       this.assertRecruiterCompanyEmail(email);
     }
 
+    if (!user.passwordHash && user.appleId && !user.googleId) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.UNAUTHORIZED,
+          message:
+            'This account was created using Sign in with Apple. Please continue with Apple or create a password.',
+          code: 'APPLE_ACCOUNT',
+        },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
     if (!user.passwordHash) {
       throw new HttpException(
         {
@@ -326,6 +340,69 @@ export class AuthService {
     };
   }
 
+  async loginWithApple(dto: AppleAuthDto) {
+    const apple = await verifyAppleIdentityToken(dto.identityToken);
+    const role = dto.role ?? UserRole.CANDIDATE;
+    const fullName = dto.fullName?.trim() || null;
+
+    let user = await this.prisma.user.findUnique({ where: { appleId: apple.appleId } });
+    let activityType: AuthActivityType = AuthActivityType.LOGIN;
+
+    if (!user) {
+      if (!apple.email) {
+        throw new UnauthorizedException('Apple did not share a verified email address.');
+      }
+      const email = normalizeEmail(apple.email);
+      const byEmail = await this.usersService.findByEmail(email);
+
+      if (byEmail) {
+        if (byEmail.appleId && byEmail.appleId !== apple.appleId) {
+          throw new ConflictException('Email already linked to another Apple account');
+        }
+        if (byEmail.role === UserRole.RECRUITER) {
+          this.assertRecruiterCompanyEmail(email);
+        }
+        user = await this.prisma.user.update({
+          where: { id: byEmail.id },
+          data: { appleId: apple.appleId, emailVerified: true },
+        });
+        if (fullName) {
+          await this.prisma.profile.updateMany({
+            where: { userId: user.id, fullName: null },
+            data: { fullName },
+          });
+        }
+      } else {
+        if (role === UserRole.RECRUITER) {
+          this.assertRecruiterCompanyEmail(email);
+        }
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            appleId: apple.appleId,
+            role,
+            emailVerified: true,
+            profile: { create: { fullName } },
+          },
+        });
+        activityType = AuthActivityType.SIGNUP;
+      }
+    }
+
+    if (user.role === UserRole.RECRUITER) {
+      this.assertRecruiterCompanyEmail(user.email);
+    }
+
+    await this.trackAuthActivity(user, activityType, AuthActivityMethod.APPLE);
+
+    const withProfile = await this.usersService.findByIdWithProfile(user.id);
+    const tokens = await this.issueTokens(user.id, user.email, user.role);
+    return {
+      user: this.usersService.toPublic(user, withProfile?.profile),
+      ...tokens,
+    };
+  }
+
   async forgotPassword(dto: ForgotPasswordDto) {
     const email = normalizeEmail(dto.email);
     const user = await this.usersService.findByEmail(email);
@@ -335,6 +412,18 @@ export class AuthService {
         message: 'This email is not registered with us.',
         code: 'EMAIL_NOT_REGISTERED',
       });
+    }
+
+    if (!user.passwordHash && user.appleId && !user.googleId) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_REQUEST,
+          message:
+            'This account uses Sign in with Apple. Please sign in with Apple or create a password in Settings.',
+          code: 'APPLE_ACCOUNT',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     if (!user.passwordHash) {

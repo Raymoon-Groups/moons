@@ -86,12 +86,12 @@ function useUiStyles() {
           ...theme.shadow.button,
         },
         primaryButtonSoft: {
-          backgroundColor: '#EEF3FA',
+          backgroundColor: colors.surfaceHover,
           shadowColor: '#04101f',
           shadowOpacity: 0.18,
         },
         primaryButtonNavy: {
-          backgroundColor: '#14233f',
+          backgroundColor: colors.navy === '#0a0a0a' ? '#2a2a2a' : colors.navy,
           shadowColor: '#0b1729',
           shadowOpacity: 0.22,
           shadowRadius: 14,
@@ -102,7 +102,7 @@ function useUiStyles() {
           fontSize: 15,
           letterSpacing: 0.25,
         },
-        primaryButtonTextSoft: { color: '#14233f' },
+        primaryButtonTextSoft: { color: colors.heading },
         secondaryButton: {
           borderRadius: theme.radius.full,
           borderWidth: 1.5,

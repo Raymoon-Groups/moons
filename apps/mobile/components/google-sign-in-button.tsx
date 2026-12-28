@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { ApiError, googleAuthRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { getPostAuthPath } from '@/lib/auth-redirect';
+import { logLogin } from '@/lib/meta-events';
 import {
   GOOGLE_ANDROID_CLIENT_ID,
   GOOGLE_CLIENT_ID,
@@ -149,6 +150,7 @@ async function completeGoogleAuth(
   try {
     const data = await googleAuthRequest(idToken, role);
     await signIn(data);
+    void logLogin({ fb_registration_method: 'google' });
     router.replace(getPostAuthPath(data.user) as never);
   } catch (err) {
     const message = err instanceof ApiError ? err.message : 'Google sign-in failed';

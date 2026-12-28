@@ -40,6 +40,7 @@ import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
+import { AppleAuthDto } from './dto/apple-auth.dto';
 import { LoginDto } from './dto/login.dto';
 import { ResendOtpDto } from './dto/resend-otp.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -146,6 +147,17 @@ export class AuthController {
     };
   }
 
+  @Post('apple')
+  @Throttle(THROTTLE.authStrict)
+  async apple(@Body() dto: AppleAuthDto) {
+    const result = await this.authService.loginWithApple(dto);
+    return {
+      user: result.user,
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+    };
+  }
+
   @Post('login')
   @Throttle(THROTTLE.authStrict)
   async login(
@@ -224,6 +236,22 @@ export class AuthController {
     return result;
   }
 
+  /**
+   * Prefer POST — React Native / some proxies drop bodies on DELETE.
+   * DELETE kept for older web clients.
+   */
+  @Post('account/delete')
+  @Throttle(THROTTLE.authStrict)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async deleteAccountPost(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.finishDeleteAccount(user.sub, dto, res);
+  }
+
   @Delete('account')
   @Throttle(THROTTLE.authStrict)
   @UseGuards(JwtAuthGuard)
@@ -233,7 +261,15 @@ export class AuthController {
     @Body() dto: DeleteAccountDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.deleteAccount(user.sub, dto);
+    return this.finishDeleteAccount(user.sub, dto, res);
+  }
+
+  private async finishDeleteAccount(
+    userId: string,
+    dto: DeleteAccountDto,
+    res: Response,
+  ) {
+    const result = await this.authService.deleteAccount(userId, dto);
     clearAuthCookies(res);
     return result;
   }
