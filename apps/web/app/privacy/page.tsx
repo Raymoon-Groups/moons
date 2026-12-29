@@ -19,14 +19,28 @@ export default function PrivacyPage() {
       eyebrow="Legal"
       title="Privacy Policy"
       subtitle="Your privacy matters. This policy explains what data we collect and how we use and protect it."
-      updated="8 July 2026"
+      updated="29 December 2026"
       heroIcon={<LockIcon />}
     >
       <StaticSection heading="1. Information we collect" icon={<DocIcon />}>
         <ul className="list-disc space-y-2 pl-5">
           <li>Account details such as your name, email address, and password.</li>
-          <li>Profile information you provide, including your resume, skills, and experience.</li>
+          <li>
+            If you use Sign in with Apple, Apple shares your name and email, or a private relay
+            email.
+          </li>
+          <li>
+            If you use Google sign-in, Google shares your name, email address, and profile photo.
+          </li>
+          <li>
+            Profile information you provide, including your resume, skills, photos, and experience.
+          </li>
+          <li>Posts, comments, messages, and job applications you create.</li>
           <li>Usage data such as pages viewed and actions taken on the platform.</li>
+          <li>
+            On the iPhone app, if you allow tracking, advertising identifiers used to measure
+            MoonsJob ads.
+          </li>
         </ul>
       </StaticSection>
 
@@ -41,7 +55,9 @@ export default function PrivacyPage() {
         <p>
           Profile information you choose to make visible may be shown to recruiters and other users.
           We share data with service providers only as needed to run the platform, under
-          appropriate safeguards.
+          appropriate safeguards. These include our hosting provider, email delivery, Sign in with
+          Apple, Google sign-in, and Meta for ad measurement when you allow tracking in the iPhone
+          app.
         </p>
       </StaticSection>
 
@@ -63,7 +79,8 @@ export default function PrivacyPage() {
           <a href="/delete-account" className="font-semibold text-moons-blue hover:underline">
             Delete account
           </a>
-          . If you cannot sign in, contact{' '}
+          . In the iPhone app, open Settings → Delete account. You can report posts, comments,
+          messages, jobs, and profiles, and block other users. If you cannot sign in, contact{' '}
           <a
             href="mailto:support@moonsjob.com"
             className="font-semibold text-moons-blue hover:underline"
