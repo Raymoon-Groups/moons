@@ -139,6 +139,11 @@ export class NetworkController {
     return this.connections.removeConnection(user.sub, userId);
   }
 
+  @Get('blocks')
+  listBlocked(@CurrentUser() user: JwtPayload) {
+    return this.connections.listBlockedUsers(user.sub);
+  }
+
   @Post('block/:userId')
   blockUser(
     @CurrentUser() user: JwtPayload,
@@ -146,6 +151,14 @@ export class NetworkController {
     @Body('reason') reason?: string,
   ) {
     return this.connections.blockUser(user.sub, userId, reason);
+  }
+
+  @Delete('block/:userId')
+  unblockUser(
+    @CurrentUser() user: JwtPayload,
+    @Param('userId') userId: string,
+  ) {
+    return this.connections.unblockUser(user.sub, userId);
   }
 
   @Get('suggestions')

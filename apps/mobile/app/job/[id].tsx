@@ -20,6 +20,7 @@ import {
 } from '@moons/shared';
 import { AppScreen } from '@/components/app-screen';
 import { CompanyAvatar } from '@/components/company-avatar';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { EmptyState } from '@/components/portal-ui';
 import { SuccessModal } from '@/components/success-modal';
 import { PrimaryButton, FieldLabel, Input, SecondaryButton } from '@/components/ui';
@@ -122,6 +123,7 @@ export default function JobDetailScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [showApplySuccess, setShowApplySuccess] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   const questions = useMemo(
     () => [...(job?.screeningQuestions ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -837,6 +839,22 @@ export default function JobDetailScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.blue} />
           </Pressable>
         ) : null}
+
+        {user && user.id !== job.recruiterId ? (
+          <Pressable
+            onPress={() => setShowReport(true)}
+            style={({ pressed }) => [styles.sectionCard, { opacity: pressed ? 0.9 : 1 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Report this job"
+          >
+            <Text style={[styles.sectionTitle, { marginBottom: 4, color: colors.error }]}>
+              Report this job
+            </Text>
+            <Text style={styles.bodyText}>
+              Flag a scam, misleading listing, or inappropriate employer content.
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <View style={styles.applyBar}>
@@ -1089,6 +1107,17 @@ export default function JobDetailScreen() {
         onSecondary={() => router.push('/(tabs)/applications')}
         variant="success"
         icon="briefcase-outline"
+      />
+      <ReportSheet
+        visible={showReport}
+        title="Report job"
+        targetType="JOB"
+        targetId={job?.id ?? ''}
+        onClose={() => setShowReport(false)}
+        onSubmitted={() => {
+          setShowReport(false);
+          Alert.alert('Report submitted', 'Thanks. We will review this job shortly.');
+        }}
       />
     </AppScreen>
   );

@@ -16,6 +16,7 @@ import {
 import type { FeedPost, PostCommentItem } from '@moons/shared';
 import { storedToEditable } from '@moons/shared';
 import { ConfirmModal } from '@/components/confirm-modal';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { CommentOptionsSheet } from '@/components/feed/comment-options-sheet';
 import { ForwardPostModal } from '@/components/feed/forward-post-modal';
 import {
@@ -30,10 +31,10 @@ import { MentionSuggestions } from '@/components/mentions/mention-suggestions';
 import { PostBody } from '@/components/post-body';
 import { SuccessModal } from '@/components/success-modal';
 import { ViewableAvatar } from '@/components/profile/protected-avatar-viewer';
-import { authFetch } from '@/lib/api';
 import { resolveAssetUrl } from '@/lib/assets';
 import { useAuth } from '@/lib/auth-context';
 import { fontStyle } from '@/lib/font-style';
+import { blockUser, type ReportTargetType } from '@/lib/moderation';
 import { sendConnectionRequest } from '@/lib/network';
 import { pickMessageDocument, pickMessageImage } from '@/lib/message-attachments';
 import {
@@ -58,6 +59,7 @@ type SuccessState = {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Remove post from feed after the user dismisses the success dialog. */
   removePost?: boolean;
+  hideAuthorId?: string;
 };
 
 function timeAgo(iso: string) {
@@ -78,6 +80,7 @@ export function PostCard({
   openCommentsOnMount = false,
   onChange,
   onRemove,
+  onHideAuthor,
 }: {
   post: FeedPost;
   isVisible?: boolean;
@@ -85,6 +88,7 @@ export function PostCard({
   openCommentsOnMount?: boolean;
   onChange: (next: FeedPost) => void;
   onRemove: (id: string) => void;
+  onHideAuthor?: (userId: string) => void;
 }) {
   const { user } = useAuth();
   const { colors, isDark } = useTheme();
@@ -115,9 +119,15 @@ export function PostCard({
   const [confirm, setConfirm] = useState<
     | { type: 'delete-post' }
     | { type: 'delete-comment'; comment: PostCommentItem }
-    | { type: 'report-comment'; comment: PostCommentItem }
+    | { type: 'block-user'; userId: string; name: string }
     | null
   >(null);
+  const [reportTarget, setReportTarget] = useState<{
+    targetType: ReportTargetType;
+    targetId: string;
+    title: string;
+    commentId?: string;
+  } | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
   const isMine = post.author.userId === user?.id;
   const isConnected =
@@ -485,7 +495,26 @@ export function PostCard({
         subtitle: 'Flag spam or inappropriate content',
         icon: 'flag-outline',
         destructive: true,
-        onPress: () => setConfirm({ type: 'report-comment', comment: c }),
+        onPress: () =>
+          setReportTarget({
+            targetType: 'COMMENT',
+            targetId: c.id,
+            title: 'Report comment',
+            commentId: c.id,
+          }),
+      });
+      options.push({
+        key: 'block',
+        label: 'Block user',
+        subtitle: 'Hide this person and stop messages',
+        icon: 'ban-outline',
+        destructive: true,
+        onPress: () =>
+          setConfirm({
+            type: 'block-user',
+            userId: c.author.userId,
+            name: c.author.fullName?.trim() || 'this person',
+          }),
       });
     }
     return options;
@@ -522,26 +551,15 @@ export function PostCard({
           message: 'The comment was removed successfully.',
           icon: 'checkmark-circle-outline',
         });
-      } else if (confirm.type === 'report-comment') {
-        const commentId = confirm.comment.id;
-        await authFetch('/reports', {
-          method: 'POST',
-          body: JSON.stringify({
-            targetType: 'COMMENT',
-            targetId: commentId,
-            reason: 'inappropriate_or_spam',
-          }),
-        });
-        setReportedCommentIds((prev) => {
-          const next = new Set(prev);
-          next.add(commentId);
-          return next;
-        });
+      } else if (confirm.type === 'block-user') {
+        await blockUser(confirm.userId);
         setConfirm(null);
         setSuccess({
-          title: 'Report submitted',
-          message: 'Thanks. We will review this comment shortly.',
-          icon: 'shield-checkmark-outline',
+          title: 'User blocked',
+          message: `${confirm.name} can no longer view your profile or message you. Their posts are hidden from your feed.`,
+          icon: 'ban-outline',
+          removePost: true,
+          hideAuthorId: confirm.userId,
         });
       }
     } catch (err) {
@@ -832,6 +850,26 @@ export function PostCard({
             : undefined
         }
         onDelete={isMine ? () => setConfirm({ type: 'delete-post' }) : undefined}
+        onReport={
+          isMine
+            ? undefined
+            : () =>
+                setReportTarget({
+                  targetType: 'POST',
+                  targetId: post.id,
+                  title: 'Report post',
+                })
+        }
+        onBlock={
+          isMine
+            ? undefined
+            : () =>
+                setConfirm({
+                  type: 'block-user',
+                  userId: post.author.userId,
+                  name: post.author.fullName?.trim() || 'this person',
+                })
+        }
       />
 
       <ForwardPostModal
@@ -1086,8 +1124,8 @@ export function PostCard({
             ? 'Delete this post?'
             : confirm?.type === 'delete-comment'
               ? 'Delete this comment?'
-              : confirm?.type === 'report-comment'
-                ? 'Report this comment?'
+              : confirm?.type === 'block-user'
+                ? `Block ${confirm.name}?`
                 : 'Confirm'
         }
         message={
@@ -1095,34 +1133,69 @@ export function PostCard({
             ? 'This will permanently remove your post and its comments. This action cannot be undone.'
             : confirm?.type === 'delete-comment'
               ? 'This comment will be permanently removed. This action cannot be undone.'
-              : confirm?.type === 'report-comment'
-                ? 'We will review this comment for spam or inappropriate content. You can continue browsing while we look into it.'
+              : confirm?.type === 'block-user'
+                ? 'They will not be able to view your profile or message you, and their posts will be hidden. You can unblock them later in Settings.'
                 : ''
         }
         confirmLabel={
-          confirm?.type === 'report-comment'
-            ? 'Submit report'
+          confirm?.type === 'block-user'
+            ? 'Block user'
             : confirm?.type === 'delete-post'
               ? 'Delete post'
               : 'Delete comment'
         }
         cancelLabel="Keep"
-        destructive={confirm?.type !== 'report-comment'}
+        destructive
         icon={
-          confirm?.type === 'report-comment'
-            ? 'flag-outline'
+          confirm?.type === 'block-user'
+            ? 'ban-outline'
             : confirm?.type === 'delete-post'
               ? 'document-text-outline'
               : 'chatbubble-ellipses-outline'
         }
       />
 
+      <ReportSheet
+        visible={!!reportTarget}
+        title={reportTarget?.title ?? 'Report'}
+        targetType={reportTarget?.targetType ?? 'POST'}
+        targetId={reportTarget?.targetId ?? post.id}
+        onClose={() => setReportTarget(null)}
+        onSubmitted={() => {
+          const commentId = reportTarget?.commentId;
+          const reportedPost = reportTarget?.targetType === 'POST';
+          setReportTarget(null);
+          if (commentId) {
+            setReportedCommentIds((prev) => {
+              const next = new Set(prev);
+              next.add(commentId);
+              return next;
+            });
+          }
+          setSuccess({
+            title: 'Report submitted',
+            message: 'Thanks. We will review this report shortly.',
+            icon: 'shield-checkmark-outline',
+            removePost: reportedPost,
+          });
+        }}
+      />
+
       <SuccessModal
         visible={!!success}
         onClose={() => {
           const shouldRemove = success?.removePost;
+          const hideAuthorId = success?.hideAuthorId;
           setSuccess(null);
-          if (shouldRemove) onRemove(post.id);
+          if (hideAuthorId) {
+            setComments((prev) => prev.filter((comment) => comment.author.userId !== hideAuthorId));
+            if (hideAuthorId === post.author.userId) {
+              if (onHideAuthor) onHideAuthor(hideAuthorId);
+              else onRemove(post.id);
+            }
+          } else if (shouldRemove) {
+            onRemove(post.id);
+          }
         }}
         title={success?.title ?? 'Success'}
         message={success?.message ?? ''}

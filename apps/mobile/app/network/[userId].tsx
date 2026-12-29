@@ -20,6 +20,7 @@ import type {
 } from '@moons/shared';
 import { AppScreen } from '@/components/app-screen';
 import { ProfilePostsSection } from '@/components/feed/profile-posts-section';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { ConnectInviteModal } from '@/components/network/connect-invite-modal';
 import {
   ProfileContentTabs,
@@ -36,6 +37,7 @@ import {
 } from '@/lib/connection-invites';
 import { fontStyle } from '@/lib/font-style';
 import { openResumeFileOrAlert } from '@/lib/open-resume';
+import { blockUser } from '@/lib/moderation';
 import {
   acceptConnection,
   cancelConnection,
@@ -227,6 +229,7 @@ export default function NetworkProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const [error, setError] = useState('');
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
   const [bannerUpdatedAt, setBannerUpdatedAt] = useState<string | null>(null);
@@ -719,6 +722,55 @@ export default function NetworkProfileScreen() {
           </View>
         ) : null}
 
+        {!isOwnProfile ? (
+          <View style={[styles.actionRow, { marginBottom: 12 }]}>
+            <ActionButton
+              flex
+              label="Report"
+              icon="flag-outline"
+              variant="secondary"
+              onPress={() => setShowReport(true)}
+            />
+            <ActionButton
+              flex
+              label="Block"
+              icon="ban-outline"
+              variant="danger"
+              disabled={actionLoading}
+              onPress={() => {
+                Alert.alert(
+                  `Block ${name}?`,
+                  'They will not be able to view your profile or message you. You can unblock them later in Settings.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Block',
+                      style: 'destructive',
+                      onPress: () => {
+                        void (async () => {
+                          if (!userId) return;
+                          setActionLoading(true);
+                          try {
+                            await blockUser(userId);
+                            router.back();
+                          } catch (err) {
+                            Alert.alert(
+                              'Error',
+                              err instanceof Error ? err.message : 'Could not block this user',
+                            );
+                          } finally {
+                            setActionLoading(false);
+                          }
+                        })();
+                      },
+                    },
+                  ],
+                );
+              }}
+            />
+          </View>
+        ) : null}
+
         <View style={styles.statsCard}>
           <View style={styles.statCell}>
             <Text style={styles.statValue}>{data.connectionCount}</Text>
@@ -1042,6 +1094,17 @@ export default function NetworkProfileScreen() {
         onSent={() => {
           setShowInvite(false);
           void load();
+        }}
+      />
+      <ReportSheet
+        visible={showReport}
+        title="Report user"
+        targetType="USER"
+        targetId={userId ?? ''}
+        onClose={() => setShowReport(false)}
+        onSubmitted={() => {
+          setShowReport(false);
+          Alert.alert('Report submitted', 'Thanks. We will review this profile shortly.');
         }}
       />
     </AppScreen>

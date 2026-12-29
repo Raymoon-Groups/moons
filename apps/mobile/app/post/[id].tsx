@@ -123,6 +123,9 @@ export default function PostDetailScreen() {
             onRemove={() => {
               router.back();
             }}
+            onHideAuthor={() => {
+              router.back();
+            }}
           />
         </ScrollView>
       )}

@@ -16,10 +16,12 @@ export function CommentOptionsSheet({
   visible,
   options,
   onClose,
+  title = 'Comment options',
 }: {
   visible: boolean;
   options: CommentOption[];
   onClose: () => void;
+  title?: string;
 }) {
   const { colors, isDark } = useTheme();
 
@@ -39,7 +41,7 @@ export function CommentOptionsSheet({
         >
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <Text style={[{ color: colors.heading, fontSize: 17, paddingHorizontal: 8, marginBottom: 8 }, fontStyle('bold')]}>
-            Comment options
+            {title}
           </Text>
 
           {options.map((item) => {

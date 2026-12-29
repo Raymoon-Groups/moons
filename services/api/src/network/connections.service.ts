@@ -551,6 +551,41 @@ export class ConnectionsService {
     });
   }
 
+  async unblockUser(blockerId: string, blockedId: string) {
+    await this.prisma.userBlock.deleteMany({
+      where: { blockerId, blockedId },
+    });
+    return { success: true };
+  }
+
+  async listBlockedUsers(blockerId: string) {
+    const rows = await this.prisma.userBlock.findMany({
+      where: { blockerId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        blocked: {
+          select: {
+            id: true,
+            email: true,
+            profile: { select: { fullName: true, avatarUrl: true } },
+          },
+        },
+      },
+    });
+
+    return {
+      items: rows.map((row) => ({
+        userId: row.blocked.id,
+        fullName:
+          row.blocked.profile?.fullName?.trim() ||
+          row.blocked.email.split('@')[0] ||
+          null,
+        avatarUrl: row.blocked.profile?.avatarUrl ?? null,
+        blockedAt: row.createdAt.toISOString(),
+      })),
+    };
+  }
+
   async getNetworkStats(userId: string) {
     const [connections, pendingReceived, pendingSent] = await Promise.all([
       this.countConnections(userId),

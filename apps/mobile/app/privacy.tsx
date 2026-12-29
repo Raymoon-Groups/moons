@@ -16,14 +16,17 @@ export default function PrivacyScreen() {
       eyebrow="Legal"
       title="Privacy Policy"
       subtitle="Your privacy matters. This policy explains what data we collect and how we use and protect it."
-      updated="8 July 2026"
+      updated="29 December 2026"
     >
       <StaticSection heading="1. Information we collect">
         <StaticBulletList
           items={[
             'Account details such as your name, email address, and password.',
-            'Profile information you provide, including your resume, skills, and experience.',
+            'If you use Sign in with Apple, Apple shares your name and email, or a private relay email.',
+            'Profile information you provide, including your resume, skills, photos, and experience.',
+            'Posts, comments, messages, and job applications you create.',
             'Usage data such as pages viewed and actions taken on the platform.',
+            'If you allow tracking, advertising identifiers used to measure MoonsJob ads.',
           ]}
         />
       </StaticSection>
@@ -39,7 +42,8 @@ export default function PrivacyScreen() {
         <StaticParagraph>
           Profile information you choose to make visible may be shown to recruiters and other users.
           We share data with service providers only as needed to run the platform, under
-          appropriate safeguards.
+          appropriate safeguards. These include our hosting provider, email delivery, Sign in with
+          Apple, and Meta for ad measurement when you allow tracking.
         </StaticParagraph>
       </StaticSection>
 
@@ -54,7 +58,8 @@ export default function PrivacyScreen() {
         <Text style={[{ color: colors.muted, fontSize: 15, lineHeight: 22 }, fontStyle('regular')]}>
           You can access, update, or delete your profile information at any time from your account
           settings. To permanently delete your account, open Settings → Delete account in the app.
-          If you cannot sign in, contact{' '}
+          You can report posts, comments, messages, jobs, and profiles, and block other users.
+          Blocked users are listed in Settings → Blocked users. If you cannot sign in, contact{' '}
           <Text style={[{ color: colors.blue }, fontStyle('semibold')]}>support@moonsjob.com</Text>.
         </Text>
       </StaticSection>

@@ -22,6 +22,8 @@ export function PostOptionsSheet({
   onSendToConnection,
   onEdit,
   onDelete,
+  onReport,
+  onBlock,
 }: {
   visible: boolean;
   isMine: boolean;
@@ -31,6 +33,8 @@ export function PostOptionsSheet({
   onSendToConnection: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onReport?: () => void;
+  onBlock?: () => void;
 }) {
   const { colors, isDark } = useTheme();
 
@@ -75,8 +79,28 @@ export function PostOptionsSheet({
         onPress: onDelete,
       });
     }
+    if (!isMine && onReport) {
+      items.push({
+        key: 'report',
+        label: 'Report post',
+        subtitle: 'Flag spam, scams, or inappropriate content',
+        icon: 'flag-outline',
+        destructive: true,
+        onPress: onReport,
+      });
+    }
+    if (!isMine && onBlock) {
+      items.push({
+        key: 'block',
+        label: 'Block user',
+        subtitle: 'Hide this person and stop messages',
+        icon: 'ban-outline',
+        destructive: true,
+        onPress: onBlock,
+      });
+    }
     return items;
-  }, [isMine, onDelete, onEdit, onSendToConnection, onShare, onWhatsApp]);
+  }, [isMine, onBlock, onDelete, onEdit, onReport, onSendToConnection, onShare, onWhatsApp]);
 
   const styles = useMemo(
     () =>

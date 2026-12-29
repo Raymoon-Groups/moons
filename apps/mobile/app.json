@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.moonsjob.app",
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -61,7 +61,7 @@
       [
         "@react-native-google-signin/google-signin",
         {
-          "iosUrlScheme": "com.googleusercontent.apps.900368374913-pek10lel7fsk1tcmknrfna6j532o6goh"
+          "iosUrlScheme": "com.googleusercontent.apps.900368374913-id0cgocdj937hb0rdiueoi52i6osef1p"
         }
       ],
       "expo-asset",

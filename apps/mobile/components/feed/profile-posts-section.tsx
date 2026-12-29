@@ -146,6 +146,9 @@ export function ProfilePostsSection({
               setPosts((prev) => prev.filter((p) => p.id !== id));
               setTotal((n) => Math.max(0, n - 1));
             }}
+            onHideAuthor={(userId) => {
+              setPosts((prev) => prev.filter((p) => p.author.userId !== userId));
+            }}
           />
         ))}
       </View>

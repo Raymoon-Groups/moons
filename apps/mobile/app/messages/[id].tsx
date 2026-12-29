@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   AppState,
   FlatList,
@@ -16,6 +17,8 @@ import {
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppScreen } from '@/components/app-screen';
+import { CommentOptionsSheet } from '@/components/feed/comment-options-sheet';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { MessageBubble, MessageDayDivider } from '@/components/messages/message-bubble';
 import { MessageComposeField } from '@/components/messages/message-compose-field';
 import { ViewableAvatar } from '@/components/profile/protected-avatar-viewer';
@@ -38,6 +41,7 @@ import {
   type MessageItem,
 } from '@/lib/messages';
 import { resolveAvatarUrl } from '@/lib/assets';
+import { blockUser } from '@/lib/moderation';
 import { fontStyle } from '@/lib/font-style';
 import { subscribeRefresh } from '@/lib/refresh-events';
 import {
@@ -91,6 +95,8 @@ export default function MessageThreadScreen() {
   const [inviteLoading, setInviteLoading] = useState(false);
   const [error, setError] = useState('');
   const [composeHeight, setComposeHeight] = useState(COMPOSE_BAR_SPACE);
+  const [showSafety, setShowSafety] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   const rows = useMemo(() => buildMessageRows(messages), [messages]);
   const listData = useMemo(() => [...rows].reverse(), [rows]);
@@ -334,6 +340,7 @@ export default function MessageThreadScreen() {
   const person = detail.otherUser;
   const avatar = resolveAvatarUrl(person.avatarUrl);
   const name = person.fullName?.trim() || 'Professional';
+  const latestOtherMessageId = [...messages].reverse().find((message) => !message.isMine)?.id;
 
   const statusLine = person.headline?.trim() || (detail.canReply ? 'Tap to view profile' : 'Not connected yet');
 
@@ -386,6 +393,15 @@ export default function MessageThreadScreen() {
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable
+            onPress={() => setShowSafety(true)}
+            style={styles.backBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Report or block"
+          >
+            <Ionicons name="ellipsis-horizontal" size={22} color={colors.heading} />
           </Pressable>
         </View>
 
@@ -541,6 +557,66 @@ export default function MessageThreadScreen() {
           </View>
         </View>
       </View>
+
+      <CommentOptionsSheet
+        visible={showSafety}
+        options={[
+          {
+            key: 'report',
+            label: 'Report',
+            subtitle: 'Flag this conversation or the latest message',
+            icon: 'flag-outline',
+            destructive: true,
+            onPress: () => setShowReport(true),
+          },
+          {
+            key: 'block',
+            label: 'Block user',
+            subtitle: 'Stop messages and hide this person',
+            icon: 'ban-outline',
+            destructive: true,
+            onPress: () => {
+              Alert.alert(
+                `Block ${name}?`,
+                'They will not be able to message you. You can unblock them later in Settings.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Block',
+                    style: 'destructive',
+                    onPress: () => {
+                      void (async () => {
+                        try {
+                          await blockUser(person.userId);
+                          router.back();
+                        } catch (err) {
+                          Alert.alert(
+                            'Error',
+                            err instanceof Error ? err.message : 'Could not block this user',
+                          );
+                        }
+                      })();
+                    },
+                  },
+                ],
+              );
+            },
+          },
+        ]}
+        title="Conversation options"
+        onClose={() => setShowSafety(false)}
+      />
+      <ReportSheet
+        visible={showReport}
+        title="Report conversation"
+        targetType={latestOtherMessageId ? 'MESSAGE' : 'USER'}
+        targetId={latestOtherMessageId ?? person.userId}
+        onClose={() => setShowReport(false)}
+        onSubmitted={() => {
+          setShowReport(false);
+          Alert.alert('Report submitted', 'Thanks. We will review this report shortly.');
+        }}
+      />
     </AppScreen>
   );
 }

@@ -221,6 +221,9 @@ export default function FeedScreen() {
                     setPosts((prev) => prev.map((p) => (p.id === next.id ? next : p)))
                   }
                   onRemove={(id) => setPosts((prev) => prev.filter((p) => p.id !== id))}
+                  onHideAuthor={(userId) =>
+                    setPosts((prev) => prev.filter((p) => p.author.userId !== userId))
+                  }
                 />
               )
             }

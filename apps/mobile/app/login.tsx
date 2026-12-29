@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { UserRole } from '@moons/shared';
 import { AuthField, AuthLayout, AuthPasswordField } from '@/components/auth-layout';
 import { GoogleSignInButton } from '@/components/google-sign-in-button';
@@ -18,6 +18,7 @@ import { API_URL } from '@/lib/api-url';
 import { checkApiReachable } from '@/lib/api-health';
 import { useAuth } from '@/lib/auth-context';
 import { getPostAuthPath } from '@/lib/auth-redirect';
+import { GOOGLE_IOS_CLIENT_ID } from '@/lib/config';
 import { fontStyle } from '@/lib/font-style';
 import { useTheme } from '@/lib/theme-context';
 
@@ -102,6 +103,13 @@ export default function LoginScreen() {
         footerText: {
           color: colors.muted,
           fontSize: 14,
+          ...fontStyle('regular'),
+        },
+        legal: {
+          color: colors.muted,
+          fontSize: 12,
+          textAlign: 'center',
+          marginTop: 14,
           ...fontStyle('regular'),
         },
       }),
@@ -195,8 +203,9 @@ export default function LoginScreen() {
       {error ? <ErrorText>{error}</ErrorText> : null}
       {isGoogleAccount ? (
         <Text style={styles.googleHint}>
-          This account uses Google sign-in. Continue with Google above, or add a password in Settings
-          after signing in.
+          {Platform.OS === 'ios' && !GOOGLE_IOS_CLIENT_ID
+            ? 'This account uses Google sign-in. On iPhone, continue with Apple if that email matches, or sign in on the website to add a password.'
+            : 'This account uses Google sign-in. Continue with Google above, or add a password in Settings after signing in.'}
         </Text>
       ) : null}
 
@@ -205,6 +214,16 @@ export default function LoginScreen() {
         onPress={handleSubmit}
         loading={loading}
       />
+
+      <Text style={styles.legal}>
+        <Text style={{ color: colors.blue }} onPress={() => router.push('/terms')}>
+          Terms
+        </Text>
+        {'  ·  '}
+        <Text style={{ color: colors.blue }} onPress={() => router.push('/privacy')}>
+          Privacy Policy
+        </Text>
+      </Text>
     </AuthLayout>
   );
 }

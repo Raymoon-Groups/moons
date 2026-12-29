@@ -195,7 +195,15 @@ export default function RegisterScreen() {
           />
 
           <Text style={styles.legal}>
-            By signing up, you agree to our Terms & Conditions and Privacy Policy.
+            By signing up, you agree to our{' '}
+            <Text style={{ color: colors.blue }} onPress={() => router.push('/terms')}>
+              Terms & Conditions
+            </Text>{' '}
+            and{' '}
+            <Text style={{ color: colors.blue }} onPress={() => router.push('/privacy')}>
+              Privacy Policy
+            </Text>
+            .
           </Text>
         </>
       ) : (

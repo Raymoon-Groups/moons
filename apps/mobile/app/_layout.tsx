@@ -188,6 +188,10 @@ function RootStack() {
           options={{ title: 'Security' }}
         />
         <Stack.Screen
+          name="settings/blocked"
+          options={{ title: 'Blocked users' }}
+        />
+        <Stack.Screen
           name="delete-account"
           options={{ title: 'Delete account' }}
         />

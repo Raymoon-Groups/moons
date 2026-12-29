@@ -48,9 +48,10 @@ export default function FraudAlertScreen() {
 
       <StaticSection heading="Report suspicious activity">
         <Text style={[{ color: colors.muted, fontSize: 15, lineHeight: 22 }, fontStyle('regular')]}>
-          If you come across a suspicious job posting or message, report it to us at{' '}
+          If you come across a suspicious job, post, or message, use Report in the app or email{' '}
           <Text style={[{ color: colors.blue }, fontStyle('semibold')]}>support@moonsjob.com</Text>.
-          Your reports help keep the community safe.
+          You can also block the person from their profile or the message thread. Your reports help
+          keep the community safe.
         </Text>
       </StaticSection>
     </StaticPageScreen>

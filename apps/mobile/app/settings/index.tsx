@@ -93,6 +93,12 @@ export default function SettingsScreen() {
         colors={colors}
       />
       <MenuLink
+        label="Blocked users"
+        subtitle="People you blocked from your profile, feed, and messages"
+        onPress={() => router.push('/settings/blocked')}
+        colors={colors}
+      />
+      <MenuLink
         label="Delete account"
         subtitle="How to request permanent account deletion"
         onPress={() => router.push('/delete-account')}
